@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Shield, Mail, MessageSquare, ArrowRight, Lock, Building2,
   CheckCircle2, ChevronRight, User, Eye, EyeOff, FileText,
@@ -32,6 +32,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [activePreviewTab, setActivePreviewTab] = useState<'mail' | 'chat'>('mail');
   const [selectedPreviewCompany, setSelectedPreviewCompany] = useState<string>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const firstMenuLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { if (mobileMenuOpen) firstMenuLink.current?.focus(); }, [mobileMenuOpen]);
+  const closeMenu = () => { setMobileMenuOpen(false); menuButton.current?.focus(); };
 
   return (
     <div className="min-h-screen bg-black text-[#f5f5f7] flex flex-col font-sans selection:bg-[#0071e3] selection:text-white overflow-x-hidden antialiased">
@@ -43,7 +47,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </div>
 
       {/* ==================== APPLE VISION PRO GLASS HEADER ==================== */}
-      <header className="sticky top-0 z-50 apple-glass px-4 sm:px-6 lg:px-12 py-3 transition-all duration-300">
+      <header onKeyDown={(event) => { if (mobileMenuOpen && event.key === "Escape") { event.stopPropagation(); closeMenu(); } }} className="sticky top-0 z-50 apple-glass px-4 sm:px-6 lg:px-12 py-3 transition-all duration-300">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3 min-w-0">
@@ -68,39 +72,56 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
           </div>
 
-          {/* Desktop Apple-style Navigation */}
-          <nav className="hidden md:flex items-center gap-1 bg-white/[0.05] border border-white/[0.1] p-1 rounded-full text-xs font-medium text-[#86868b] backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]">
+            {/* Mobile Hamburger Toggle */}
+            <button
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#f5f5f7] hover:text-white"
+              ref={menuButton}
+              type="button"
+              aria-label={mobileMenuOpen ? "Sluit menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-navigation"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+        </div>
+
+        {/* Navigation and utilities */}
+        <nav id="landing-navigation" hidden={!mobileMenuOpen} aria-label="Hoofdnavigatie">
+          <div className="mx-auto max-w-7xl mt-3 pt-3 border-t border-white/10 flex flex-col gap-2 pb-2 max-h-[60dvh] overflow-y-auto">
             <a
+              ref={firstMenuLink}
               href="#overzicht"
-              className="px-4 py-1.5 rounded-full hover:text-white hover:bg-white/[0.08] transition"
+              onClick={closeMenu}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
             >
               Overzicht
             </a>
             <a
               href="#bedrijven"
-              className="px-4 py-1.5 rounded-full hover:text-white hover:bg-white/[0.08] transition"
+              onClick={closeMenu}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
             >
               12 Holdings
             </a>
             <a
               href="#functies"
-              className="px-4 py-1.5 rounded-full hover:text-white hover:bg-white/[0.08] transition"
+              onClick={closeMenu}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
             >
               Functionaliteiten
             </a>
             <a
               href="#beveiliging"
-              className="px-4 py-1.5 rounded-full hover:text-white hover:bg-white/[0.08] transition"
+              onClick={closeMenu}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
             >
-              Beveiliging
+              Beveiliging & Privacy
             </a>
-          </nav>
-
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2">
             {/* Eye Amount Toggle Pill */}
             <button
-              onClick={onToggleAmounts}
+              onClick={() => { if (!isLoggedIn) closeMenu(); onToggleAmounts(); }}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-medium transition-all active:scale-95 ${
                 isLoggedIn
                   ? showAmounts
@@ -117,7 +138,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               }
             >
               <span className="text-xs">👁️</span>
-              <span className="hidden sm:inline font-mono">
+              <span className="font-mono">
                 {isLoggedIn
                   ? showAmounts
                     ? 'Bedragen Zichtbaar'
@@ -128,11 +149,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {isLoggedIn ? (
               <div className="flex items-center gap-2">
-                <span className="hidden xl:inline-block text-xs font-medium text-[#86868b]">
+                <span className="inline-block text-xs font-medium text-[#86868b]">
                   {userName || 'Ingelogd'}
                 </span>
                 <button
-                  onClick={onEnterApp}
+                  onClick={() => { closeMenu(); onEnterApp(); }}
                   className="apple-btn-primary flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold"
                 >
                   <span>Naar Postvak</span>
@@ -142,13 +163,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ) : (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={onOpenLogin}
+                  onClick={() => { closeMenu(); onOpenLogin(); }}
                   className="apple-btn-secondary px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium"
                 >
                   Inloggen
                 </button>
                 <button
-                  onClick={onEnterApp}
+                  onClick={() => { closeMenu(); onEnterApp(); }}
                   className="apple-btn-primary flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold"
                 >
                   <span>Open Postvak</span>
@@ -157,70 +178,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             )}
 
-            {/* Mobile Hamburger Toggle */}
-            <button
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden w-8 h-8 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#f5f5f7] hover:text-white"
-              aria-label="Menu"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Dropdown Sheet */}
-        {mobileMenuOpen && (
-          <div className="md:hidden mt-3 pt-3 border-t border-white/10 flex flex-col gap-2 pb-2">
-            <a
-              href="#overzicht"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
-            >
-              Overzicht
-            </a>
-            <a
-              href="#bedrijven"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
-            >
-              12 Holdings
-            </a>
-            <a
-              href="#functies"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
-            >
-              Functionaliteiten
-            </a>
-            <a
-              href="#beveiliging"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#f5f5f7] hover:bg-white/[0.08]"
-            >
-              Beveiliging & Privacy
-            </a>
-            <div className="pt-2 border-t border-white/10 flex gap-2">
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenLogin();
-                }}
-                className="flex-1 apple-btn-secondary py-2 rounded-full text-xs font-medium text-center"
-              >
-                Inloggen
-              </button>
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onEnterApp();
-                }}
-                className="flex-1 apple-btn-primary py-2 rounded-full text-xs font-semibold text-center"
-              >
-                Open Postvak
-              </button>
             </div>
           </div>
-        )}
+        </nav>
       </header>
 
       {/* Main Content */}
